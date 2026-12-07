@@ -9,18 +9,19 @@ It is only the decrypt side. The app and the server are not in this repository.
 1. You paste the key from the second email.
 2. The browser downloads the encrypted file from the same site (`.../archive`).
 3. It decrypts the file with the key, in memory, and saves `olive-leaf.zip`.
+4. It tells the site the file was opened (`POST .../done`, no body). On a link the owner sent by hand (`/m/...`), the file is then kept 6 more hours and deleted; on a release link (`/d/...`) the call changes nothing.
 
-The key and the decrypted data are never sent anywhere. The page's `Content-Security-Policy` allows requests to its own site only, and pins its one script by hash. The script is [`page.js`](page.js).
+The key and the decrypted data are never sent anywhere; the `done` call carries neither. The page's `Content-Security-Policy` allows requests to its own site only, and pins its one script by hash. The script is [`page.js`](page.js).
 
 ## Check the page you were served
 
 The hash of `page.js` is in [`page.js.sha256`](page.js.sha256):
 
 ```
-1b83fe0cc561ac1fc741bdea064368664d7a6ac087d0bffb050a7c87ed3e8872
+11da44310f0fa8932d2defa0154da111749d71018740da79b947436fcf238139
 ```
 
-The page's `Content-Security-Policy` header carries the same hash in base64: `script-src 'sha256-G4P+DMVhrB/HQb3qBkNoZk16asCH0L/7BQp8h+0+iHI='`. To hash the script in a link you received:
+The page's `Content-Security-Policy` header carries the same hash in base64: `script-src 'sha256-EdpEMQ8PqJMtLe+gFU2hEXSdcQGHQNp5uUdDb88jgTk='`. To hash the script in a link you received:
 
 ```bash
 curl -s "<your link>" | python3 -c "import sys,re,hashlib;s=re.search(r'<script>(.*?)</script>',sys.stdin.read(),re.S).group(1);print(hashlib.sha256(s.encode()).hexdigest())"

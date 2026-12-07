@@ -49,6 +49,7 @@ document.getElementById("go").onclick = async () => {
     a.download = "olive-leaf.zip";
     a.click();
     msg.textContent = "Done. The file was saved as olive-leaf.zip.";
+    fetch(location.pathname + "/done", { method: "POST" }).catch(() => {}); // a manual send (/m/) keeps the file 6 more hours from here; /d/ ignores it
   } catch (e) {
     msg.textContent = "That password did not work, or the file could not be downloaded. Check the second email and try again.";
   }
