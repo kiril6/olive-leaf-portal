@@ -36,14 +36,18 @@ async function decryptArchive(keyBytes, data) {
 	};
 	return out;
 }
+let file = null; // fetched once: a wrong password must not cost another download try
 document.getElementById("go").onclick = async () => {
   const msg = document.getElementById("msg"), raw = document.getElementById("key").value.trim();
   msg.textContent = "Working…";
   try {
     const s = raw.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4));
-    const res = await fetch(location.pathname + "/archive");
-    if (!res.ok) throw new Error("fetch");
-    const zip = await decryptArchive(Uint8Array.from(bin, (c) => c.charCodeAt(0)), new Uint8Array(await res.arrayBuffer()));
+    if (!file) {
+      const res = await fetch(location.pathname + "/archive");
+      if (!res.ok) throw new Error("fetch");
+      file = new Uint8Array(await res.arrayBuffer());
+    }
+    const zip = await decryptArchive(Uint8Array.from(bin, (c) => c.charCodeAt(0)), file);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
     a.download = "olive-leaf.zip";
