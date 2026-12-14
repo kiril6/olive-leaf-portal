@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open an Olive Leaf file</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0e24">
+<style>
+:root{--bg:#0c0e24;--card:#161a3b;--line:#2a2f60;--text:#f2f3ff;--muted:#b4b8e0;--accent:#8b7bff;--accent2:#5b47e6}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2b2380 0%,var(--bg) 60%) no-repeat,var(--bg);color:var(--text);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 0;display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.2px}
+header img{width:40px;height:40px;border-radius:10px}
+.hero{padding:64px 0 40px}
+h1{font-size:clamp(2rem,6vw,3.1rem);line-height:1.12;letter-spacing:-.8px;margin:0 0 18px}
+.sub{font-size:1.15rem;color:var(--muted);margin:0 0 28px;max-width:34em}
+.cta{display:inline-block;padding:15px 28px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;text-decoration:none;box-shadow:0 8px 28px -8px #5b47e6}
+.note{font-size:.9rem;color:var(--muted);margin-top:14px}
+.status{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;color:var(--muted)}
+.status b{color:var(--text)}
+.hero .status{margin-top:22px}
+.hero.end{padding:40px 0 24px}
+footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+footer p{margin:0 0 8px}
+.field{width:100%;padding:14px 16px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.field:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+button.cta{border:0;font:inherit;font-weight:700;cursor:pointer}
+#msg{min-height:1.6em;color:var(--text)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>Olive Leaf</header>
+  <main>
+    <div class="hero end">
+      <h1>Open a file you downloaded</h1>
+      <p class="sub">Choose the encrypted file (it ends in <b>.enc</b>) and paste the password from the second email. The file is unlocked in this browser. This page makes no network requests, so nothing leaves your computer. You can save this page and use it later without an internet connection.</p>
+      <div class="status">
+        <label for="file"><b>1. The encrypted file</b></label>
+        <p><input id="file" type="file" class="field"></p>
+        <label for="key"><b>2. The password from the second email</b></label>
+        <p><input id="key" class="field" autocomplete="off" placeholder="Password"></p>
+        <p><button id="go" class="cta">Unlock and save</button></p>
+        <p id="msg" role="status"></p>
+      </div>
+      <p class="note">The result is a ZIP file with the same name. Open it like any ZIP file. A password from another email will not open this file.</p>
+    </div>
+  </main>
+  <footer><p>Olive Leaf &middot; oliveleafapp.com</p></footer>
+</div>
+<script>// Offline opener for an Olive Leaf archive. Everything runs in this browser; the page's Content-Security-Policy allows no network
+// requests at all (connect-src 'none'). The decrypt below mirrors src/portalClient.ts decryptArchive (test/open.test.ts runs it
+// against a vector made by the app's own code); the public copy is github.com/kiril6/olive-leaf-portal.
+async function decryptArchive(keyBytes, data) {
+  const CHUNK = 1048576, TAG = 16, HEADER = 37;
+  if (keyBytes.length !== 32 || data.length < HEADER + TAG || data[0] !== 0x4f || data[1] !== 0x4c || data[2] !== 0x41 || data[3] !== 0x31 || data[4] !== 1) throw new Error("bad");
+  const header = data.subarray(0, HEADER);
+  const base = await crypto.subtle.importKey("raw", keyBytes, "HKDF", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: header.subarray(5), info: new TextEncoder().encode("olive-leaf delivery v1") }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const parts = [];
+  let total = 0;
+  for (let at = HEADER, i = 0; at < data.length; i++) {
+    const end = Math.min(at + CHUNK + TAG, data.length);
+    const iv = new Uint8Array(12);
+    new DataView(iv.buffer).setUint32(7, i);
+    iv[11] = end === data.length ? 1 : 0;
+    const p = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: header }, key, data.subarray(at, end)));
+    parts.push(p); total += p.length; at = end;
+  }
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (let k = 0; k < parts.length; k++) { out.set(parts[k], o); o += parts[k].length; }
+  return out;
+}
+
+// Page script. Key = base64url from the second email. Everything stays in the browser; nothing is sent anywhere.
+
+// Page script. Key = base64url from the second email. Everything stays in this browser; nothing is sent anywhere.
+// The saved ZIP is named after the file you chose ("Olive Leaf - <name> - <date>.enc" gives "Olive Leaf - <name> - <date>.zip").
+document.getElementById("go").onclick = async () => {
+  const msg = document.getElementById("msg"), file = document.getElementById("file").files[0], raw = document.getElementById("key").value.trim();
+  if (!file) { msg.textContent = "Choose the encrypted file first."; return; }
+  msg.textContent = "Working…";
+  try {
+    const s = raw.replace(/-/g, "+").replace(/_/g, "/"), bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4));
+    const zip = await decryptArchive(Uint8Array.from(bin, (c) => c.charCodeAt(0)), new Uint8Array(await file.arrayBuffer()));
+    const base = /\.enc$/i.test(file.name) ? file.name.replace(/( \(\d+\))?\.enc$/i, "") : "", name = (base || "Olive Leaf") + ".zip";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+    a.download = name;
+    a.click();
+    msg.textContent = "Done. The file was saved as " + name + ".";
+  } catch (e) {
+    msg.textContent = "That password did not work for this file, or the file is damaged. Check the second email and try again.";
+  }
+};
+</script>
+</body>
+</html>
