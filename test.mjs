@@ -10,7 +10,12 @@ const key = new Uint8Array(32).fill(9);
 const page = readFileSync(new URL("./page.js", import.meta.url), "utf8");
 const pageFn = new Function(`${page.split("\ndocument.getElementById")[0]}\nreturn decryptArchive;`)();
 
-for (const [name, fn] of [["decrypt-cli.mjs", decryptArchive], ["page.js", pageFn]]) {
+const opener = readFileSync(new URL("./opener.html", import.meta.url), "utf8");
+const openerJs = opener.match(/<script>([\s\S]*?)<\/script>/)[1];
+assert.ok(!/fetch\(|XMLHttpRequest|WebSocket|sendBeacon|<script src|<link/.test(opener), "opener makes no network request");
+const openerFn = new Function(`${openerJs.split("\ndocument.getElementById")[0]}\nreturn decryptArchive;`)();
+
+for (const [name, fn] of [["decrypt-cli.mjs", decryptArchive], ["page.js", pageFn], ["opener.html", openerFn]]) {
   assert.equal(new TextDecoder().decode(await fn(key, vec)), "hello olive leaf", name);
   await assert.rejects(fn(new Uint8Array(32).fill(8), vec), name + " wrong key");
   const bad = vec.slice(); bad[bad.length - 1] ^= 1;

@@ -39,6 +39,10 @@ node decrypt-cli.mjs olive-leaf.enc "<key from the second email>" olive-leaf.zip
 
 It reads the file, writes the ZIP, and does not touch the network. A wrong key, a damaged file or an incomplete file all fail the same way and write nothing.
 
+## Open it without an internet connection
+
+[`opener.html`](opener.html) is the same decrypt in one self-contained file. It is also served at `/opener` on the Olive Leaf site. Save it, open it in a browser, choose the downloaded `.enc` file and paste the key. It has no link, image or network call and sends nothing; the site serves it with a policy that blocks every request. The ZIP is named after the `.enc` file.
+
 ## File format
 
 | Part | Bytes |
