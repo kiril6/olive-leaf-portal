@@ -50,9 +50,10 @@ document.getElementById("go").onclick = async () => {
     const zip = await decryptArchive(Uint8Array.from(bin, (c) => c.charCodeAt(0)), file);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-    a.download = "olive-leaf.zip";
+    const who = (document.querySelector(".c").dataset.o || "").replace(/[\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 60), name = who ? "Olive Leaf - " + who + ".zip" : "olive-leaf.zip";
+    a.download = name;
     a.click();
-    msg.textContent = "Done. The file was saved as olive-leaf.zip.";
+    msg.textContent = "Done. The file was saved as " + name + ".";
     fetch(location.pathname + "/done", { method: "POST" }).catch(() => {}); // a manual send (/m/) keeps the file 6 more hours from here; /d/ ignores it
   } catch (e) {
     msg.textContent = "That password did not work, or the file could not be downloaded. Check the second email and try again.";
