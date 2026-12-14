@@ -18,10 +18,10 @@ The key and the decrypted data are never sent anywhere; the `done` call carries 
 The hash of `page.js` is in [`page.js.sha256`](page.js.sha256):
 
 ```
-11da44310f0fa8932d2defa0154da111749d71018740da79b947436fcf238139
+dfeb4694ec66292929aa310131706626bee7ec447f9b68449dd7ed7d69909e21
 ```
 
-The page's `Content-Security-Policy` header carries the same hash in base64: `script-src 'sha256-EdpEMQ8PqJMtLe+gFU2hEXSdcQGHQNp5uUdDb88jgTk='`. To hash the script in a link you received:
+The page's `Content-Security-Policy` header carries the same hash in base64: `script-src 'sha256-3+tGlOxmKSkpqjEBMXBmJr7n7ER/m2hEndftfWmQniE='`. To hash the script in a link you received:
 
 ```bash
 curl -s "<your link>" | python3 -c "import sys,re,hashlib;s=re.search(r'<script>(.*?)</script>',sys.stdin.read(),re.S).group(1);print(hashlib.sha256(s.encode()).hexdigest())"
